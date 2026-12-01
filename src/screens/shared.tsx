@@ -740,6 +740,7 @@ export function LocationsScreen({ mode }: { mode: 'bins' | 'clusters' }) {
 }
 
 // ======================= SERVICE HISTORY =======================
+const EMBEDDED = (() => { try { return window.self !== window.top; } catch { return true; } })();
 export function ServiceHistory({ exportable, title = 'Service history' }: { exportable?: boolean; title?: string }) {
   const s = useAppState();
   const me = useMe()!;
@@ -809,12 +810,12 @@ export function ServiceHistory({ exportable, title = 'Service history' }: { expo
         </div>
         <div className="xs muted">Calculated from {scoped.length} recorded requests ({scoped.filter((t) => t.seed).length} seeded history, {scoped.filter((t) => !t.seed).length} from this demo). Times measured from request creation (or scheduled time).</div>
         {exportable && (
-          <div className="grid2">
-            <button className="btn secondary" onClick={exportCsv} disabled={!finished.length}><Download size={17} />Download CSV</button>
-            <button className="btn secondary" onClick={copyCsv} disabled={!finished.length}>Copy CSV</button>
+          <div className={EMBEDDED ? '' : 'grid2'}>
+            {!EMBEDDED && <button className="btn secondary" onClick={exportCsv} disabled={!finished.length}><Download size={17} />Download CSV</button>}
+            <button className={`btn secondary ${EMBEDDED ? 'full' : ''}`} onClick={copyCsv} disabled={!finished.length}>Copy {finished.length} records as CSV</button>
           </div>
         )}
-        {exportable && <div className="xs muted">{finished.length} records. If the download is blocked (e.g. inside an embedded preview), use Copy CSV and paste into a spreadsheet.</div>}
+        {exportable && EMBEDDED && <div className="xs muted">File downloads are not available in this embedded preview. Copy, then paste into a spreadsheet. Open docs/index.html directly to download a file.</div>}
         <Section title={`Records (${finished.length})`}>
           {finished.length ? <div className="stack">{finished.slice(0, 40).map((t) => <TaskCard key={t.id} task={t} onClick={() => nav.push({ kind: 'task', id: t.id })} showWorker />)}</div> : <Empty title="No records match these filters" />}
           {finished.length > 40 && <div className="xs muted" style={{ marginTop: 8 }}>Showing 40 most recent. Narrow the filters{exportable ? ' or export CSV' : ''} to see more.</div>}
