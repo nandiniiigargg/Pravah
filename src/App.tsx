@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Activity, Building2, ClipboardList, Cpu, Eye, EyeOff, Gauge, HardHat, Home, Landmark, LayoutDashboard, ListChecks, MapPin, Settings as Cog,
-  ShieldCheck, SlidersHorizontal, TriangleAlert, UserRound, Users as UsersIcon, BarChart3, Map as MapIcon,
+  ShieldCheck, SlidersHorizontal, Signal, Wifi, BatteryFull, TriangleAlert, UserRound, Users as UsersIcon, BarChart3, Map as MapIcon,
 } from 'lucide-react';
 import type { Lang, Role } from './logic/types';
 import * as E from './logic/engine';
@@ -149,7 +149,7 @@ function RoleShell({ role }: { role: Role }) {
 function Welcome({ onNext }: { onNext: () => void }) {
   const t = useT();
   return (
-    <div className="screen welcome" style={{ display: 'flex', flexDirection: 'column', padding: '48px 28px calc(28px + var(--safe-b))' }}>
+    <div className="screen welcome" style={{ display: 'flex', flexDirection: 'column', padding: 'calc(36px + var(--safe-t)) 28px calc(28px + var(--safe-b))' }}>
       <Wordmark light size={34} />
       <svg viewBox="0 0 320 220" width="100%" style={{ margin: '36px 0 24px' }} aria-hidden="true">
         {[[30, 160], [90, 120], [150, 150], [200, 80], [270, 110], [120, 50], [250, 180]].map(([x, y], i, a) => (
@@ -200,7 +200,7 @@ function Login() {
     setErr(e);
   };
   return (
-    <div className="screen screen-pad no-nav stack-lg" style={{ paddingTop: 28 }}>
+    <div className="screen screen-pad no-nav stack-lg" style={{ paddingTop: 'calc(20px + var(--safe-t))' }}>
       <div className="row between"><Wordmark size={24} /><span className="demo-label"><ShieldCheck size={13} />Prototype · demo mode</span></div>
       <div>
         <h1 className="h-screen">{t('signIn')}</h1>
@@ -271,6 +271,25 @@ function Guide() {
   );
 }
 
+/** Decorative phone status bar, shown only in the desktop device mockup. Time follows the demo clock. */
+function StatusBar({ light }: { light?: boolean }) {
+  const s = useAppState();
+  const [, tick] = useState(0);
+  useEffect(() => { const i = setInterval(() => tick((n) => n + 1), 20_000); return () => clearInterval(i); }, []);
+  const time = new Date(E.nowOf(s)).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: false });
+  return (
+    <>
+      <div className={`statusbar ${light ? 'light' : ''}`} aria-hidden="true">
+        <span>{time}</span>
+        <span className="icons">
+          <Signal size={16} strokeWidth={2.6} /><Wifi size={16} strokeWidth={2.6} /><BatteryFull size={22} strokeWidth={2} />
+        </span>
+      </div>
+      <div className="island" aria-hidden="true" />
+    </>
+  );
+}
+
 export default function App() {
   const se = useSession();
   const me = useMe();
@@ -280,11 +299,15 @@ export default function App() {
   useEffect(() => { document.documentElement.lang = se.lang; }, [se.lang]);
   return (
     <div className="stage">
-      <main className="phone">
-        <ToastHost>
-          {signedIn ? <RoleShell key={me.id} role={me.role} /> : stage === 'welcome' ? <Welcome onNext={() => setStage('login')} /> : <Login />}
-        </ToastHost>
-      </main>
+      <div className="device">
+        <main className="phone">
+          <StatusBar light={!signedIn && stage === 'welcome'} />
+          <ToastHost>
+            {signedIn ? <RoleShell key={me.id} role={me.role} /> : stage === 'welcome' ? <Welcome onNext={() => setStage('login')} /> : <Login />}
+          </ToastHost>
+          <div className={`home-ind ${!signedIn && stage === 'welcome' ? 'light' : ''}`} aria-hidden="true" />
+        </main>
+      </div>
       <Guide />
     </div>
   );
